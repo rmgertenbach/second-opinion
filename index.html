@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Second Opinion — a hospital bill reality check</title>
+<meta name="description" content="The most transparent thing in American healthcare is this web page. Paste a charge, see the markup, get a fair-ish number to argue with." />
+<meta name="color-scheme" content="light" />
+<!-- Open Graph so the shared link looks intentional -->
+<meta property="og:title" content="Second Opinion — a hospital bill reality check" />
+<meta property="og:description" content="The most transparent thing in American healthcare is this web page." />
+<meta property="og:type" content="website" />
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#ffffff; --ink:#0f172a; --muted:#64748b;
+    --line:#e6e9ef; --accent:#0e7490; --accent-soft:#ecfeff;
+    --danger:#b91c1c; --danger-soft:#fef2f2; --ok:#15803d;
+    --shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 24px rgba(15,23,42,.06);
+    --radius:16px;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.55;
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  }
+  .wrap{max-width:760px; margin:0 auto; padding:clamp(20px,5vw,48px) 20px 64px}
+  .eyebrow{
+    display:inline-block; font-size:.78rem; font-weight:600; letter-spacing:.06em;
+    text-transform:uppercase; color:var(--accent); background:var(--accent-soft);
+    border:1px solid #cffafe; padding:5px 11px; border-radius:999px; margin-bottom:18px;
+  }
+  h1{font-size:clamp(2.1rem,7vw,3.4rem); line-height:1.05; letter-spacing:-.025em; font-weight:760}
+  h1 .sub{display:block; color:var(--muted); font-weight:600; font-size:clamp(1rem,3.4vw,1.35rem); letter-spacing:-.01em; margin-top:14px}
+  .lede{margin-top:20px; font-size:1.075rem; color:#334155; max-width:60ch}
+  .lede b{color:var(--ink)}
+
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:clamp(20px,4vw,30px); margin-top:34px;
+  }
+  .card h2{font-size:1.2rem; letter-spacing:-.01em; display:flex; align-items:center; gap:9px}
+  .card .hint{color:var(--muted); font-size:.92rem; margin-top:6px}
+
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:20px}
+  @media(max-width:520px){.grid{grid-template-columns:1fr}}
+  label{display:block; font-size:.82rem; font-weight:600; color:#475569; margin-bottom:7px}
+  .field{position:relative}
+  .field .pre{position:absolute; left:13px; top:50%; transform:translateY(-50%); color:var(--muted); font-weight:600}
+  input[type=number]{
+    width:100%; font:inherit; font-size:1.05rem; font-weight:600; color:var(--ink);
+    padding:13px 14px 13px 28px; border:1px solid var(--line); border-radius:11px; background:#fcfdfe;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  input[type=number]:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(14,116,144,.14)}
+  input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .opt{font-weight:500; color:var(--muted)}
+  button{
+    margin-top:18px; width:100%; font:inherit; font-weight:680; font-size:1.02rem; color:#fff;
+    background:var(--accent); border:0; border-radius:11px; padding:14px 18px; cursor:pointer;
+    transition:transform .06s ease, background .15s;
+  }
+  button:hover{background:#0b5e74}
+  button:active{transform:translateY(1px)}
+
+  .result{margin-top:22px; border-top:1px dashed var(--line); padding-top:22px; display:none}
+  .result.show{display:block; animation:rise .35s ease both}
+  @media(prefers-reduced-motion:reduce){.result.show{animation:none}}
+  @keyframes rise{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:none}}
+  .big{font-size:clamp(2.3rem,9vw,3.2rem); font-weight:780; letter-spacing:-.03em; line-height:1}
+  .big small{font-size:.34em; font-weight:600; color:var(--muted); letter-spacing:0}
+  .verdict{margin-top:10px; font-size:1.05rem; font-weight:680}
+  .lines{margin-top:18px; display:grid; gap:1px; background:var(--line); border:1px solid var(--line); border-radius:12px; overflow:hidden}
+  .lines .row{display:flex; justify-content:space-between; gap:14px; background:var(--card); padding:12px 15px; font-size:.95rem}
+  .lines .row span:first-child{color:var(--muted)}
+  .lines .row span:last-child{font-weight:680; font-variant-numeric:tabular-nums}
+  .row.flag span:last-child{color:var(--danger)}
+  .row.good span:last-child{color:var(--ok)}
+  .note{margin-top:14px; font-size:.86rem; color:var(--muted)}
+  .err{color:var(--danger); font-size:.9rem; margin-top:12px; min-height:1.2em}
+
+  .why{margin-top:40px}
+  .why h2{font-size:1.15rem; letter-spacing:-.01em; margin-bottom:12px}
+  .why p{color:#334155; margin-bottom:12px}
+  .why p:last-child{margin-bottom:0}
+
+  footer{margin-top:44px; padding-top:22px; border-top:1px solid var(--line); color:var(--muted); font-size:.85rem}
+  footer p{margin-bottom:8px}
+  footer .fine{font-size:.78rem; opacity:.85}
+  a{color:var(--accent); text-decoration:none}
+  a:hover{text-decoration:underline}
+  .tag{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <span class="eyebrow">A public-service parody · mostly accurate</span>
+  <h1>Second Opinion
+    <span class="sub">The most transparent thing in American healthcare is this web page.</span>
+  </h1>
+  <p class="lede">
+    Hospitals publish their prices now — it's the law. They just publish them in 4-gigabyte files
+    no human will ever open. So here's a tiny, honest calculator instead. <b>Paste a charge, see the
+    markup, get a fair-ish number to argue with.</b>
+  </p>
+
+  <section class="card" aria-labelledby="calc-title">
+    <h2 id="calc-title">🧾 The Markup-o-meter</h2>
+    <p class="hint">Enter what you were charged. If you happen to know the Medicare rate for the
+      service, add it for a sharper read. (Most people don't. That's the point.)</p>
+
+    <div class="grid">
+      <div>
+        <label for="charge">What the hospital charged</label>
+        <div class="field"><span class="pre">$</span>
+          <input id="charge" type="number" inputmode="decimal" min="0" step="any" placeholder="2,400" />
+        </div>
+      </div>
+      <div>
+        <label for="medicare">Medicare rate <span class="opt">(optional)</span></label>
+        <div class="field"><span class="pre">$</span>
+          <input id="medicare" type="number" inputmode="decimal" min="0" step="any" placeholder="320" />
+        </div>
+      </div>
+    </div>
+
+    <button id="go" type="button">Get my second opinion →</button>
+    <p class="err" id="err" role="alert"></p>
+
+    <div class="result" id="result" aria-live="polite">
+      <div class="big" id="headline"></div>
+      <div class="verdict" id="verdict"></div>
+      <div class="lines" id="lines"></div>
+      <p class="note" id="note"></p>
+    </div>
+  </section>
+
+  <section class="why">
+    <h2>Why this exists</h2>
+    <p>
+      We actually built the real thing — a tool that reads a hospital's published prices and audits a
+      bill against them, line by line. The hard part was never the code. It was that the "transparent"
+      prices are buried in machine-readable files designed to be read by no one.
+    </p>
+    <p>
+      This page cost <b>$0</b> to host. The grown-up version needs a database, a cache, a container
+      cluster, and roughly <b>$120 a month</b> of cloud. Your 15-minute ER visit cost $2,400 and came
+      with a charge called <span class="tag">"RECOVERY ROOM, LEVEL III."</span> Exactly one of these
+      things will give you an itemized receipt on request.
+    </p>
+  </section>
+
+  <footer>
+    <p>Built ironically, hosted on GitHub Pages, served for free.</p>
+    <p class="fine">
+      Illustrative parody — <b>not</b> medical, legal, or financial advice. You supply the numbers;
+      we just do the arithmetic and the editorializing. Fair-range heuristics are rules of thumb, not
+      the actual published rate for your service. A real audit uses real machine-readable files.
+    </p>
+  </footer>
+</main>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var charge = $('charge'), medicare = $('medicare'), err = $('err');
+  var result = $('result'), headline = $('headline'), verdict = $('verdict'),
+      lines = $('lines'), note = $('note');
+
+  var usd = function(n){
+    return n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+  };
+  var mult = function(n){
+    return (n >= 10 ? Math.round(n) : Math.round(n*10)/10) + '×';
+  };
+
+  // Verdict tiers keyed on markup over a fair self-pay ceiling.
+  function verdictFor(x){
+    if(x < 1.5)  return ['Suspiciously reasonable. Frame it.', 'good'];
+    if(x < 3)    return ['Standard-issue American markup.', ''];
+    if(x < 6)    return ['Spicy. Worth a phone call.', ''];
+    if(x < 10)   return ['Chargemaster creative-writing class.', 'flag'];
+    return ['This is fan fiction. Negotiate hard.', 'flag'];
+  }
+
+  function row(label, value, cls){
+    var r = document.createElement('div');
+    r.className = 'row' + (cls ? ' ' + cls : '');
+    var a = document.createElement('span'); a.textContent = label;
+    var b = document.createElement('span'); b.textContent = value;
+    r.appendChild(a); r.appendChild(b); return r;
+  }
+
+  function run(){
+    err.textContent = '';
+    lines.innerHTML = '';
+    var c = parseFloat(charge.value);
+    var m = parseFloat(medicare.value);
+
+    if(!(c > 0)){
+      err.textContent = 'Enter what you were charged (a positive number).';
+      result.classList.remove('show');
+      return;
+    }
+
+    var fairLow, fairHigh, headlineHtml, basis;
+
+    if(m > 0){
+      // Sharp read: fair self-pay ~150–250% of Medicare.
+      fairLow = m * 1.5; fairHigh = m * 2.5;
+      var x = c / m;
+      headlineHtml = mult(x) + ' <small>of the Medicare rate</small>';
+      basis = 'Fair self-pay range is a common rule of thumb: 150–250% of Medicare.';
+    } else {
+      // Rough read with charge only: charges often run ~3–5× a fair cash price,
+      // so a fair-ish target is ~20–35% of the charge.
+      fairLow = c * 0.20; fairHigh = c * 0.35;
+      headlineHtml = usd(Math.round(fairHigh)) + ' <small>fair-ish ceiling</small>';
+      basis = 'Heuristic only (no Medicare rate entered): hospital charges often run 3–5× a fair cash price.';
+    }
+
+    // Verdict measured against the fair ceiling.
+    var over = c - fairHigh;
+    var ratio = c / fairHigh;
+    var v = verdictFor(ratio);
+    verdict.textContent = v[0];
+    verdict.style.color = v[1] === 'flag' ? 'var(--danger)' : (v[1] === 'good' ? 'var(--ok)' : 'var(--ink)');
+
+    headline.innerHTML = headlineHtml;
+
+    lines.appendChild(row('They charged', usd(c)));
+    if(m > 0) lines.appendChild(row('Medicare rate', usd(m)));
+    lines.appendChild(row('Fair-ish range', usd(Math.round(fairLow)) + ' – ' + usd(Math.round(fairHigh))));
+    if(over > 0){
+      lines.appendChild(row('Above a fair ceiling by', usd(Math.round(over)), 'flag'));
+    } else {
+      lines.appendChild(row('Within a fair range', '✓', 'good'));
+    }
+
+    note.textContent = basis + ' Illustrative only — the real number is in your hospital’s published file.';
+    result.classList.add('show');
+  }
+
+  $('go').addEventListener('click', run);
+  [charge, medicare].forEach(function(el){
+    el.addEventListener('keydown', function(e){ if(e.key === 'Enter') run(); });
+  });
+})();
+</script>
+</body>
+</html>
